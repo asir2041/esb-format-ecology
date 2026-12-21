@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "macros.html" import format_chip %}
+{% block title %}Форматы обмена{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Теоретическая база</div>
+    <h1>Форматы обмена данными интеграционной шины</h1>
+    <p class="subtitle">Пять форматов, поддерживаемых системой. Для каждого приведены экспертная оценка типобезопасности, читаемости и зрелости инструментов, а также описание ограничений.</p>
+  </div>
+</div>
+
+<div class="grid-3 mb-4">
+  {% for f in formats %}
+  <div class="card">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        {{ format_chip(f.name) }}
+        <span class="badge text-bg-light border">{{ 'схема' if f.schema else 'без схемы' }}</span>
+      </div>
+      <h2 class="h6">{{ f.title }}</h2>
+      <p class="text-secondary small">{{ f.description }}</p>
+      <ul class="metric-list small">
+        <li><span class="k">Типобезопасность</span><span class="v">{{ "%.2f"|format(f.type_safety) }}</span></li>
+        <li><span class="k">Читаемость</span><span class="v">{{ "%.2f"|format(f.readability) }}</span></li>
+        <li><span class="k">Инструменты</span><span class="v">{{ "%.2f"|format(f.tooling) }}</span></li>
+      </ul>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">Экспертные оценки (нормированные)</div>
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Формат</th><th>Типобезопасность</th><th>Читаемость</th><th>Инструменты</th></tr></thead>
+        <tbody>
+        {% for f in formats %}
+          <tr><td>{{ format_chip(f.name) }}</td><td>{{ f.type_safety }}</td><td>{{ f.readability }}</td><td>{{ f.tooling }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header">Веса интегрального индекса</div>
+    <div class="card-body">
+      {% set labels = {'compactness':'Компактность','compressibility':'Сжимаемость','ser_speed':'Скорость сериализации','deser_speed':'Скорость десериализации','cpu':'Процессорное время','memory':'Память','type_safety':'Типобезопасность','readability':'Читаемость','tooling':'Инструменты'} %}
+      <ul class="metric-list">
+        {% for key, weight in weights.items() %}
+        <li><span class="k">{{ labels.get(key, key) }}</span><span class="v">{{ (weight * 100) | round(0) | int }}%</span></li>
+        {% endfor %}
+      </ul>
+      <div class="form-text mt-2">Инструментальные показатели нормируются к лучшему значению в прогоне; экспертные берутся из таблицы выше. Сумма весов равна 1,0.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

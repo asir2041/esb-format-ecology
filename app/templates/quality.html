@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% from "macros.html" import format_chip %}
+{% block title %}Качество и избыточность{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Экология данных</div>
+    <h1>Избыточность, дубликаты и «тёмные» данные</h1>
+    <p class="subtitle">Полные дубликаты определяются по совпадению SHA-256, «тёмные» данные — по отсутствию обращений дольше {{ dark_days }} дней, кандидаты на архивирование — по правилам хранения.</p>
+  </div>
+  {% if g.user.role in ('steward', 'admin') %}
+  <a class="btn btn-outline-secondary" href="{{ url_for('admin.retention') }}">Правила хранения</a>
+  {% endif %}
+</div>
+
+<div class="stat-grid mb-4">
+  <div class="stat-card card">
+    <div class="label">Групп дубликатов</div>
+    <div class="value">{{ duplicates|length }}</div>
+    <div class="hint">совпадение контрольных сумм</div>
+  </div>
+  <div class="stat-card card">
+    <div class="label">Лишний объём дубликатов</div>
+    <div class="value">
+      {% set ns = namespace(total=0) %}
+      {% for g in duplicates %}{% for d in g[1:] %}{% set ns.total = ns.total + d.size_bytes %}{% endfor %}{% endfor %}
+      {{ ns.total | filesize }}
+    </div>
+    <div class="hint">может быть освобождён</div>
+  </div>
+  <div class="stat-card card">
+    <div class="label">«Тёмные» наборы</div>
+    <div class="value">{{ dark|length }}</div>
+    <div class="hint">без обращений &gt; {{ dark_days }} дней</div>
+  </div>
+  <div class="stat-card card">
+    <div class="label">Кандидатов по retention</div>
+    <div class="value">{{ candidates|length }}</div>
+    <div class="hint">превышен срок хранения</div>
+  </div>
+</div>
+
+<div class="grid-2 mb-4">
+  <div class="card">
+    <div class="card-header">Полные дубликаты</div>
+    <div class="card-body">
+      {% for g in duplicates %}
+      <div class="rec-item">
+        <div class="fw-semibold">SHA-256: <code class="small">{{ g[0].checksum[:20] }}…</code></div>
+        <ul class="small mb-0 mt-1">
+          {% for d in g %}
+          <li><a class="link-accent" href="{{ url_for('datasets.detail', dataset_id=d.id) }}">{{ d.name }}</a> — {{ d.size_bytes | filesize }} ({{ d.source_path }})</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% else %}
+      <div class="text-secondary small">Полных дубликатов не обнаружено.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">«Тёмные» данные</div>
+    <div class="card-body">
+      {% for d in dark %}
+      <div class="rec-item d-flex justify-content-between gap-2">
+        <div>
+          <a class="link-accent fw-semibold" href="{{ url_for('datasets.detail', dataset_id=d.id) }}">{{ d.name }}</a>
+          <div class="text-secondary small">последнее обращение {{ d.last_accessed_at | dt("%d.%m.%Y") }} · {{ d.age_days }} дн. назад</div>
+        </div>
+        <div class="text-end"><span class="v">{{ d.size_bytes | filesize }}</span></div>
+      </div>
+      {% else %}
+      <div class="text-secondary small">«Тёмных» наборов нет.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">Кандидаты на архивирование или удаление</div>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Набор</th><th>Категория</th><th>Возраст</th><th>Срок хранения</th><th>Действие</th><th>Высвобождаемый объём</th><th></th></tr></thead>
+      <tbody>
+      {% for c in candidates %}
+        <tr>
+          <td><a class="link-accent" href="{{ url_for('datasets.detail', dataset_id=c.dataset.id) }}">{{ c.dataset.name }}</a></td>
+          <td>{{ c.dataset.category }}</td>
+          <td>{{ c.age }} дн.</td>
+          <td>{{ c.limit }} дн.</td>
+          <td>{{ 'Архив' if c.action == 'archive' else 'Удаление' }}</td>
+          <td>{{ c.reclaim_bytes | filesize }}</td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('datasets.detail', dataset_id=c.dataset.id) }}">Создать заявку</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7"><div class="empty-state">Кандидатов нет.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

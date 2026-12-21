@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Экология форматов ESB{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>">
+</head>
+<body>
+{% from "macros.html" import csrf, status_badge %}
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ url_for('main.dashboard') }}">
+      <span class="brand-mark">ESB</span>
+      <span>
+        <strong>Экология данных</strong>
+        <small>сравнение форматов обмена</small>
+      </span>
+    </a>
+    <nav class="nav flex-column">
+      <span class="nav-caption">Рабочая область</span>
+      <a class="nav-link {{ 'active' if request.endpoint == 'main.dashboard' }}" href="{{ url_for('main.dashboard') }}"><span class="ico">▦</span> Дашборд</a>
+      <a class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('datasets.') }}" href="{{ url_for('datasets.index') }}"><span class="ico">▤</span> Наборы данных</a>
+      <a class="nav-link {{ 'active' if request.endpoint == 'main.quality' }}" href="{{ url_for('main.quality') }}"><span class="ico">◇</span> Качество и избыточность</a>
+      <a class="nav-link {{ 'active' if request.endpoint == 'main.formats' }}" href="{{ url_for('main.formats_catalog') }}"><span class="ico">⇄</span> Форматы обмена</a>
+      {% if g.user.role in ('steward', 'admin', 'auditor') %}
+      <span class="nav-caption">Аналитика</span>
+      <a class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('reports.') }}" href="{{ url_for('reports.index') }}"><span class="ico">▥</span> Отчёты</a>
+      <a class="nav-link {{ 'active' if request.endpoint == 'reports.audit' }}" href="{{ url_for('reports.audit') }}"><span class="ico">◎</span> Журнал аудита</a>
+      {% endif %}
+      {% if g.user.role in ('steward', 'admin') %}
+      <span class="nav-caption">Управление</span>
+      <a class="nav-link {{ 'active' if request.endpoint == 'admin.requests_list' }}" href="{{ url_for('admin.requests_list') }}"><span class="ico">✓</span> Заявки</a>
+      <a class="nav-link {{ 'active' if request.endpoint == 'admin.retention' }}" href="{{ url_for('admin.retention') }}"><span class="ico">⌛</span> Правила хранения</a>
+      {% endif %}
+      {% if g.user.role == 'admin' %}
+      <a class="nav-link {{ 'active' if request.endpoint == 'admin.users' }}" href="{{ url_for('admin.users') }}"><span class="ico">◍</span> Пользователи</a>
+      <a class="nav-link {{ 'active' if request.endpoint == 'admin.backups' }}" href="{{ url_for('admin.backups') }}"><span class="ico">⛁</span> Резервные копии</a>
+      <a class="nav-link {{ 'active' if request.endpoint == 'admin.settings_page' }}" href="{{ url_for('admin.settings_page') }}"><span class="ico">⚙</span> Настройки</a>
+      {% endif %}
+      <span class="nav-caption">Система</span>
+      <a class="nav-link {{ 'active' if request.endpoint == 'main.about' }}" href="{{ url_for('main.about') }}"><span class="ico">ⓘ</span> Об авторе</a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="text-truncate small">{{ g.user.full_name or g.user.username }}</div>
+      <div class="text-truncate text-secondary" style="font-size:.75rem">{{ g.user.role_title }}</div>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <header class="topbar">
+      <button class="btn btn-sm btn-outline-secondary d-lg-none" type="button" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+      <form class="search-inline" action="{{ url_for('main.search') }}" method="get" role="search">
+        <input class="form-control form-control-sm" type="search" name="q" placeholder="Поиск по каталогу: имя, процесс, SHA-256…" value="{{ request.args.get('q', '') }}">
+      </form>
+      <div class="ms-auto d-flex align-items-center gap-2">
+        <span class="badge rounded-pill role-badge">{{ g.user.role_title }}</span>
+        <div class="dropdown">
+          <button class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown">{{ g.user.username }}</button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="{{ url_for('auth.profile') }}">Профиль и пароль</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form method="post" action="{{ url_for('auth.logout') }}">
+                {{ csrf() }}
+                <button class="dropdown-item text-danger" type="submit">Выйти</button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category if category != 'message' else 'info' }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="content-foot">
+      Курсовой проект · {{ current_year }} · {{ esb_name }}
+    </footer>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

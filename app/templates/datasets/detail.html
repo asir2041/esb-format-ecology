@@ -1,0 +1,277 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf, status_badge, format_chip %}
+{% block title %}{{ dataset.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">{{ dataset.business_process }} · {{ dataset.category }}</div>
+    <h1>{{ dataset.name }}</h1>
+    <p class="subtitle">
+      {{ format_chip(dataset.source_format) }} источник · {{ dataset.records_count | num }} сообщений · {{ dataset.size_bytes | filesize }} · SHA-256 <code>{{ dataset.checksum[:16] }}…</code>
+      {{ status_badge(dataset.status) }}
+    </p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a class="btn btn-outline-secondary" href="{{ url_for('datasets.index') }}">← Каталог</a>
+    {% if can_edit %}
+    <a class="btn btn-outline-primary" href="{{ url_for('datasets.edit', dataset_id=dataset.id) }}">Изменить</a>
+    <form method="post" action="{{ url_for('datasets.refresh', dataset_id=dataset.id) }}">{{ csrf() }}<button class="btn btn-outline-primary" type="submit">Обновить метаданные</button></form>
+    {% endif %}
+    {% if g.user.role in ('steward', 'admin') %}
+    <form method="post" action="{{ url_for('datasets.run', dataset_id=dataset.id) }}" class="d-flex gap-2">
+      {{ csrf() }}
+      <input class="form-control form-control-sm" style="width:88px" type="number" name="repeats" min="10" max="500" value="{{ repeats }}" title="Число повторов на формат">
+      <button class="btn btn-primary" type="submit">▶ Запустить оценку</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid-side mb-4">
+  <div class="card">
+    <div class="card-header">Метаданные набора</div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <ul class="metric-list">
+            <li><span class="k">Владелец данных</span><span class="v">{{ dataset.owner.full_name or dataset.owner.username if dataset.owner else "—" }}</span></li>
+            <li><span class="k">Формат источника</span><span class="v">{{ format_specs[dataset.source_format].title }}</span></li>
+            <li><span class="k">Файлов</span><span class="v">{{ dataset.file_count }}</span></li>
+            <li><span class="k">Сообщений</span><span class="v">{{ dataset.records_count | num }}</span></li>
+            <li><span class="k">Объём</span><span class="v">{{ dataset.size_bytes | filesize }} <span class="text-secondary small">({{ dataset.size_bytes | num }} Б)</span></span></li>
+          </ul>
+        </div>
+        <div class="col-md-6">
+          <ul class="metric-list">
+            <li><span class="k">Создан</span><span class="v">{{ dataset.created_at | dt }}</span></li>
+            <li><span class="k">Изменён</span><span class="v">{{ dataset.modified_at | dt }}</span></li>
+            <li><span class="k">Последнее обращение</span><span class="v">{{ dataset.last_accessed_at | dt }} <span class="text-secondary small">({{ dataset.age_days }} дн.)</span></span></li>
+            <li><span class="k">Срок хранения</span><span class="v">{{ dataset.retention_days }} дн.</span></li>
+            <li><span class="k">SHA-256</span><span class="v"><code class="small">{{ dataset.checksum[:24] }}…</code></span></li>
+          </ul>
+        </div>
+      </div>
+      {% if dataset.description %}
+      <div class="alert alert-light border mt-3 mb-0 small">{{ dataset.description }}</div>
+      {% endif %}
+      <div class="form-text mt-2">Источник: <code>{{ dataset.source_path }}</code></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Интегральный индекс</div>
+    <div class="card-body text-center">
+      {% if snapshot %}
+        <div style="font-size:3rem;font-weight:800;line-height:1;color:var(--accent)">{{ "%.1f"|format(snapshot.integral_index) }}</div>
+        <div class="text-secondary small mb-3">из 100 · текущий формат {{ dataset.source_format | upper }}</div>
+        <div class="progress-thin mb-3"><span style="width: {{ snapshot.integral_index }}%"></span></div>
+        <div class="small text-start">
+          <div class="d-flex justify-content-between py-1"><span class="text-secondary">Лучший формат</span><strong>{{ snapshot.best_format | upper }}</strong></div>
+          <div class="d-flex justify-content-between py-1"><span class="text-secondary">Избыточность объёма</span><strong>×{{ "%.2f"|format(snapshot.verbosity_ratio) }}</strong></div>
+          <div class="d-flex justify-content-between py-1"><span class="text-secondary">Сжимаемость</span><strong>{{ "%.0f"|format(snapshot.compressibility * 100) }}%</strong></div>
+          <div class="d-flex justify-content-between py-1"><span class="text-secondary">Тёмные поля</span><strong>{{ "%.1f"|format(snapshot.dark_data_share * 100) }}%</strong></div>
+          <div class="d-flex justify-content-between py-1"><span class="text-secondary">Дефектные сообщения</span><strong>{{ "%.1f"|format(snapshot.quality_share * 100) }}%</strong></div>
+        </div>
+      {% else %}
+        <div class="empty-state py-4">
+          <div class="big">◔</div>
+          Оценка ещё не выполнялась.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if run and results %}
+<div class="card mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span>Результаты прогона #{{ run.id }} · {{ run.created_at | dt }} · {{ run.records | num }} сообщений, {{ run.repeats }} повторов</span>
+    <div class="d-flex gap-2">
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('datasets.results_csv', dataset_id=dataset.id) }}">Экспорт CSV</a>
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('datasets.run_detail', run_id=run.id) }}">Прогон</a>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th>#</th><th>Формат</th><th>Размер</th><th>Gzip</th>
+          <th>Сер., мс</th><th>Десер., мс</th><th>CPU, мс</th><th>Память</th>
+          <th>Структ. избыт.</th><th>Индекс</th><th>Round-trip</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for r in results %}
+        <tr class="{{ 'table-success' if r.rank == 1 else '' }}">
+          <td><span class="badge-rank {{ 'first' if r.rank == 1 }}">{{ r.rank }}</span></td>
+          <td>
+            {{ format_chip(r.format_name) }}
+            {% if r.format_name == dataset.source_format %}<span class="badge text-bg-light border ms-1">источник</span>{% endif %}
+          </td>
+          <td>{{ r.size_bytes | filesize }}</td>
+          <td class="text-secondary">{{ r.gzip_bytes | filesize }}</td>
+          <td>{{ "%.3f"|format(r.serialization_ms) }}</td>
+          <td>{{ "%.3f"|format(r.deserialization_ms) }}</td>
+          <td>{{ "%.2f"|format(r.cpu_ms) }}</td>
+          <td>{{ "%.0f"|format(r.peak_mem_kb) }} КБ</td>
+          <td>{{ "%.1f"|format(r.structural_overhead * 100) }}%</td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <strong style="min-width:44px">{{ "%.1f"|format(r.index_score) }}</strong>
+              <div class="progress-thin" style="width:70px"><span style="width: {{ r.index_score }}%"></span></div>
+            </div>
+          </td>
+          <td>{% if r.roundtrip_ok %}<span class="text-success">✓</span>{% else %}<span class="text-danger" title="{{ r.notes }}">✗</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="grid-2 mb-4">
+  <div class="card">
+    <div class="card-header">Интегральный индекс по форматам</div>
+    <div class="card-body"><div class="chart-box"><canvas id="indexChart"></canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-header">Размер сообщения (байт)</div>
+    <div class="card-body"><div class="chart-box"><canvas id="sizeChart"></canvas></div></div>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">Скорость сериализации и десериализации, мс</div>
+  <div class="card-body"><div class="chart-box"><canvas id="speedChart"></canvas></div></div>
+</div>
+
+<div class="grid-2 mb-4">
+  <div class="card">
+    <div class="card-header">Метрики «токсичности» текущего формата</div>
+    <div class="card-body">
+      <ul class="metric-list">
+        <li><span class="k">Избыточность объёма (к минимальному)</span><span class="v">×{{ "%.2f"|format(snapshot.verbosity_ratio) }}</span></li>
+        <li><span class="k">Коэффициент сжатия gzip</span><span class="v">{{ "%.1f"|format(snapshot.compressibility * 100) }}%</span></li>
+        <li><span class="k">Доля «тёмных» полей</span><span class="v">{{ "%.1f"|format(snapshot.dark_data_share * 100) }}%</span></li>
+        <li><span class="k">Доля дефектных сообщений</span><span class="v">{{ "%.1f"|format(snapshot.quality_share * 100) }}%</span></li>
+        <li><span class="k">Хранение, ГБ·мес</span><span class="v">{{ "%.2f"|format(snapshot.storage_gb_month) }}</span></li>
+        <li><span class="k">Стоимость, ₽/год</span><span class="v">{{ "%.0f"|format(snapshot.cost_rub_year) }}</span></li>
+        <li><span class="k">Энергопотребление, кВт·ч/год</span><span class="v">{{ "%.1f"|format(snapshot.energy_kwh_year) }}</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header">Рекомендации по повышению индекса</div>
+    <div class="card-body">
+      {% for rec in recommendations %}
+      <div class="rec-item">
+        <div class="fw-semibold">{{ rec.title }}</div>
+        <div class="text-secondary small">{{ rec.detail }}</div>
+        <div class="effect">{{ rec.effect }}</div>
+      </div>
+      {% else %}
+      <div class="text-secondary small">Недостаточно данных для рекомендаций.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{% if history|length > 1 %}
+<div class="card mb-4">
+  <div class="card-header">История интегрального индекса</div>
+  <div class="card-body"><div class="chart-box sm"><canvas id="historyChart"></canvas></div></div>
+</div>
+{% endif %}
+{% else %}
+<div class="card mb-4">
+  <div class="card-body">
+    <div class="empty-state">
+      <div class="big">◔</div>
+      <h3 class="h5">Сравнительная оценка ещё не выполнялась</h3>
+      <p>Запустите оценку, чтобы закодировать сообщения во все поддерживаемые форматы, измерить показатели и рассчитать интегральный индекс.</p>
+      {% if g.user.role in ('steward', 'admin') %}
+      <form method="post" action="{{ url_for('datasets.run', dataset_id=dataset.id) }}" class="d-inline-flex gap-2">
+        {{ csrf() }}
+        <input class="form-control form-control-sm" style="width:110px" type="number" name="repeats" min="10" max="500" value="{{ repeats }}">
+        <button class="btn btn-primary" type="submit">Запустить оценку</button>
+      </form>
+      {% else %}
+      <p class="text-secondary small mb-0">Запуск оценки доступен дата-стюарду или администратору.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if g.user.role != 'auditor' and dataset.status == 'active' %}
+<div class="card">
+  <div class="card-header">Жизненный цикл данных</div>
+  <div class="card-body">
+    <form method="post" action="{{ url_for('datasets.request_action', dataset_id=dataset.id) }}" class="row g-2 align-items-end">
+      {{ csrf() }}
+      <div class="col-md-3">
+        <label class="form-label">Действие</label>
+        <select class="form-select form-select-sm" name="action">
+          <option value="archive">Перевести в архив</option>
+          <option value="delete">Безопасно удалить</option>
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Обоснование</label>
+        <input class="form-control form-control-sm" name="reason" placeholder="Например, данные не использовались 400 дней">
+      </div>
+      <div class="col-md-3">
+        <button class="btn btn-sm btn-outline-primary w-100" type="submit">Создать заявку</button>
+      </div>
+    </form>
+    <div class="form-text mt-2">Заявка рассматривается дата-стюардом или администратором; удаление выполняется только после подтверждения и фиксируется в журнале.</div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if run and results %}
+<script>
+const results = {{ results | map(attribute='format_name') | list | tojson }};
+const titles = results.map(n => ({{ format_specs | tojson }})[n].title);
+const idx = {{ results | map(attribute='index_score') | list | tojson }};
+const sizes = {{ results | map(attribute='size_bytes') | list | tojson }};
+const ser = {{ results | map(attribute='serialization_ms') | list | tojson }};
+const deser = {{ results | map(attribute='deserialization_ms') | list | tojson }};
+const palette = ['#167a5a','#3fa982','#7fc9ab','#b7e3cf','#d9efe5'];
+
+Chart.defaults.font.family = '"Segoe UI", Roboto, sans-serif';
+Chart.defaults.color = '#5c6b64';
+
+new Chart(document.getElementById('indexChart'), {
+  type: 'bar',
+  data: { labels: titles, datasets: [{ data: idx, backgroundColor: idx.map((v,i)=> i===0 ? '#167a5a' : '#7fc9ab'), borderRadius: 6 }]},
+  options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { min: 0, max: 100 } } }
+});
+new Chart(document.getElementById('sizeChart'), {
+  type: 'bar',
+  data: { labels: titles, datasets: [{ data: sizes, backgroundColor: '#2f8f6d', borderRadius: 6 }]},
+  options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+});
+new Chart(document.getElementById('speedChart'), {
+  type: 'bar',
+  data: { labels: titles, datasets: [
+    { label: 'Сериализация', data: ser, backgroundColor: '#167a5a', borderRadius: 5 },
+    { label: 'Десериализация', data: deser, backgroundColor: '#9fd3bd', borderRadius: 5 }
+  ]},
+  options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+});
+{% if history|length > 1 %}
+new Chart(document.getElementById('historyChart'), {
+  type: 'line',
+  data: {
+    labels: {{ history | map(attribute='created_at') | map('dt') | list | tojson }},
+    datasets: [{ label: 'Индекс', data: {{ history | map(attribute='integral_index') | list | tojson }}, borderColor: '#167a5a', backgroundColor: 'rgba(22,122,90,.12)', fill: true, tension: .3 }]
+  },
+  options: { maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } } }
+});
+{% endif %}
+</script>
+{% endif %}
+{% endblock %}

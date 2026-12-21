@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход · Экология форматов ESB</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+{% from "macros.html" import csrf %}
+<div class="login-wrap">
+  <section class="login-art">
+    <div>
+      <div class="eyebrow" style="color:#9fe0c6">Курсовой проект · Экология данных</div>
+      <h1 style="margin-top:14px">Система сравнительной оценки форматов обмена данными интеграционной шины предприятия</h1>
+      <p style="margin-top:18px">Измеряйте размер, скорость, избыточность и «токсичность» форматов JSON, XML, YAML, CSV и MessagePack на реальных сообщениях ESB.</p>
+      <div class="marks" style="margin-top:22px">
+        <span>объём</span><span>избыточность</span><span>актуальность</span><span>качество</span><span>интегральный индекс</span>
+      </div>
+    </div>
+    <div class="small" style="color:#9fc4b4">Финансовый университет · 2026</div>
+  </section>
+  <section class="login-card">
+    <form method="post" action="{{ url_for('auth.login') }}" novalidate>
+      {{ csrf() }}
+      <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+      <h2 class="mb-1">Вход в систему</h2>
+      <p class="text-secondary mb-4" style="font-size:.85rem">Доступ к функциям предоставляется только авторизованным пользователям.</p>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category if category != 'message' else 'info' }} py-2">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+      <div class="mb-3">
+        <label class="form-label" for="username">Имя пользователя</label>
+        <input class="form-control" id="username" name="username" value="{{ username or '' }}" autocomplete="username" required autofocus>
+      </div>
+      <div class="mb-4">
+        <label class="form-label" for="password">Пароль</label>
+        <input class="form-control" id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn btn-primary w-100" type="submit">Войти</button>
+      <p class="text-secondary mt-4 mb-0" style="font-size:.75rem">Пароли хранятся в виде хешей PBKDF2-HMAC-SHA256 с солью. Сессия защищена HttpOnly-cookie и CSRF-токеном.</p>
+    </form>
+  </section>
+</div>
+</body>
+</html>

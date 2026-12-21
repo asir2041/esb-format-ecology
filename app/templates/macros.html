@@ -1,0 +1,33 @@
+{% macro csrf() -%}
+<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro status_badge(status) -%}
+  {% set map = {
+    'active': 'success', 'archived': 'secondary', 'deleted': 'dark',
+    'pending': 'warning', 'approved': 'success', 'rejected': 'secondary',
+    'created': 'info', 'verified': 'success', 'corrupt': 'danger',
+    'restored': 'success', 'missing': 'danger', 'restore_failed': 'danger',
+    'ok': 'success', 'running': 'info'
+  } %}
+  <span class="badge text-bg-{{ map.get(status, 'secondary') }}">{{ status | status_label }}</span>
+{%- endmacro %}
+
+{% macro format_chip(name) -%}
+  {% set colors = {'json':'#0d6efd','xml':'#6f42c1','yaml':'#fd7e14','csv':'#198754','msgpack':'#d63384'} %}
+  <span class="format-chip" style="--chip: {{ colors.get(name, '#6c757d') }}">{{ name | upper }}</span>
+{%- endmacro %}
+
+{% macro pagination(page, pages, endpoint, params) -%}
+  {% if pages > 1 %}
+  <nav>
+    <ul class="pagination pagination-sm justify-content-center mt-3">
+      {% for p in range(1, pages + 1) %}
+        <li class="page-item {{ 'active' if p == page }}">
+          <a class="page-link" href="{{ url_for(endpoint, page=p, **params) }}">{{ p }}</a>
+        </li>
+      {% endfor %}
+    </ul>
+  </nav>
+  {% endif %}
+{%- endmacro %}

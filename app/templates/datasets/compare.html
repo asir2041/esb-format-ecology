@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "macros.html" import format_chip %}
+{% block title %}Сравнение наборов{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Сводка</div>
+    <h1>Сравнение наборов данных</h1>
+    <p class="subtitle">Последние результаты по каждому активному набору: текущий формат источника, лучший формат и потенциальная экономия.</p>
+  </div>
+  <a class="btn btn-outline-secondary" href="{{ url_for('datasets.index') }}">← Каталог</a>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr><th>Набор</th><th>Сообщений</th><th>Текущий формат</th><th>Текущий индекс</th><th>Лучший формат</th><th>Индекс лучшего</th><th>Потенциал экономии</th><th></th></tr>
+      </thead>
+      <tbody>
+      {% for row in rows %}
+        {% set cur = row.current %}
+        {% set best = row.best %}
+        <tr>
+          <td>
+            <a class="link-accent fw-semibold" href="{{ url_for('datasets.detail', dataset_id=row.dataset.id) }}">{{ row.dataset.name }}</a>
+            <div class="text-secondary" style="font-size:.75rem">{{ row.dataset.business_process }}</div>
+          </td>
+          <td>{{ row.run.records | num }}</td>
+          <td>{{ format_chip(row.dataset.source_format) }}</td>
+          <td>{{ "%.1f"|format(cur.index_score) if cur else "—" }}</td>
+          <td>{{ format_chip(best.format_name) if best else "—" }}</td>
+          <td>{{ "%.1f"|format(best.index_score) if best else "—" }}</td>
+          <td>
+            {% if cur and best and cur.size_bytes %}
+              {% set saving = (1 - best.size_bytes / cur.size_bytes) * 100 %}
+              <span class="fw-semibold {{ 'text-success' if saving > 0 else 'text-secondary' }}">{{ "%.0f"|format(saving) }}%</span>
+            {% else %}—{% endif %}
+          </td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('datasets.run_detail', run_id=row.run.id) }}">Прогон #{{ row.run.id }}</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8"><div class="empty-state"><div class="big">▥</div>Нет завершённых прогонов. Запустите оценку в карточке набора.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

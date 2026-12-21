@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% from "macros.html" import format_chip %}
+{% block title %}Отчёты{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Аналитика</div>
+    <h1>Сводные результаты сравнительной оценки</h1>
+    <p class="subtitle">Агрегированные показатели по всем прогонам. Выгрузки в CSV содержат разделитель «;» и BOM — корректно открываются в Excel.</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a class="btn btn-outline-secondary" href="{{ url_for('reports.datasets_csv') }}">Каталог CSV</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('reports.results_csv') }}">Результаты CSV</a>
+    {% if g.user.role in ('admin', 'auditor') %}<a class="btn btn-outline-secondary" href="{{ url_for('reports.audit_csv') }}">Журнал CSV</a>{% endif %}
+  </div>
+</div>
+
+<div class="stat-grid mb-4">
+  <div class="stat-card card accent">
+    <div class="label">Лучший формат</div>
+    <div class="value">{{ best.title if best else "—" }}</div>
+    <div class="hint">средний индекс {{ best.avg_index if best else 0 }} / 100</div>
+  </div>
+  <div class="stat-card card">
+    <div class="label">Наборов данных</div>
+    <div class="value">{{ datasets|length }}</div>
+    <div class="hint">в каталоге</div>
+  </div>
+  <div class="stat-card card">
+    <div class="label">Объём источников</div>
+    <div class="value">{{ total_bytes | filesize }}</div>
+    <div class="hint">по контрольным суммам</div>
+  </div>
+  <div class="stat-card card">
+    <div class="label">Измерений</div>
+    <div class="value">{{ snapshots|length }}</div>
+    <div class="hint">снимков метрик</div>
+  </div>
+</div>
+
+<div class="grid-side mb-4">
+  <div class="card">
+    <div class="card-header">Средний интегральный индекс по форматам</div>
+    <div class="card-body"><div class="chart-box"><canvas id="avgChart"></canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-header">Удельные показатели</div>
+    <div class="card-body">
+      <ul class="metric-list">
+        <li><span class="k">Стоимость хранения</span><span class="v">{{ rates.storage_cost_rub_per_gb_month }} ₽/ГБ·мес</span></li>
+        <li><span class="k">Энергопотребление</span><span class="v">{{ rates.energy_kwh_per_gb_year }} кВт·ч/ГБ·год</span></li>
+        <li><span class="k">Поток сообщений</span><span class="v">{{ rates.messages_per_month | num }} / мес</span></li>
+        <li><span class="k">Порог тёмных данных</span><span class="v">{{ rates.dark_data_days }} дн.</span></li>
+      </ul>
+      <div class="form-text mt-2">Изменяются администратором в разделе «Настройки».</div>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">Показатели по форматам</div>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>#</th><th>Формат</th><th>Измерений</th><th>Средний индекс</th><th>Средний размер</th><th>Сер., мс</th><th>Десер., мс</th><th>Структ. избыт.</th></tr></thead>
+      <tbody>
+      {% for s in summary %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td>{{ format_chip(s.format) }} <span class="text-secondary small">{{ s.title }}</span></td>
+          <td>{{ s.runs }}</td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <strong>{{ "%.1f"|format(s.avg_index) }}</strong>
+              <div class="progress-thin" style="width:90px"><span style="width: {{ s.avg_index }}%"></span></div>
+            </div>
+          </td>
+          <td>{{ s.avg_size | filesize }}</td>
+          <td>{{ "%.3f"|format(s.avg_ser) }}</td>
+          <td>{{ "%.3f"|format(s.avg_deser) }}</td>
+          <td>{{ "%.1f"|format(s.overhead * 100) }}%</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8"><div class="empty-state"><div class="big">▥</div>Нет данных. Запустите оценку хотя бы для одного набора.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">История снимков метрик</div>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Дата</th><th>Набор</th><th>Индекс</th><th>Лучший формат</th><th>Избыточность</th><th>Тёмные поля</th><th>Дефекты</th><th>Стоимость, ₽/год</th></tr></thead>
+      <tbody>
+      {% for s in snapshots|reverse %}
+        <tr>
+          <td class="small">{{ s.created_at | dt }}</td>
+          <td><a class="link-accent" href="{{ url_for('datasets.detail', dataset_id=s.dataset_id) }}">#{{ s.dataset_id }}</a></td>
+          <td><strong>{{ "%.1f"|format(s.integral_index) }}</strong></td>
+          <td>{{ format_chip(s.best_format) if s.best_format else "—" }}</td>
+          <td>×{{ "%.2f"|format(s.verbosity_ratio) }}</td>
+          <td>{{ "%.1f"|format(s.dark_data_share * 100) }}%</td>
+          <td>{{ "%.1f"|format(s.quality_share * 100) }}%</td>
+          <td>{{ "%.0f"|format(s.cost_rub_year) }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="text-secondary">Снимков пока нет.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const summary = {{ summary | tojson }};
+new Chart(document.getElementById('avgChart'), {
+  type: 'bar',
+  data: {
+    labels: summary.map(x => x.title),
+    datasets: [{ data: summary.map(x => x.avg_index), backgroundColor: '#167a5a', borderRadius: 6 }]
+  },
+  options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 100 } } }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "macros.html" import format_chip %}
+{% block title %}Прогон #{{ run.id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Измерение</div>
+    <h1>Прогон #{{ run.id }}</h1>
+    <p class="subtitle">{{ dataset.name if dataset else "" }} · {{ run.created_at | dt }} · {{ run.records | num }} сообщений · {{ run.repeats }} повторов на формат</p>
+  </div>
+  {% if dataset %}<a class="btn btn-outline-secondary" href="{{ url_for('datasets.detail', dataset_id=dataset.id) }}">← К набору</a>{% endif %}
+</div>
+
+<div class="card mb-4">
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>#</th><th>Формат</th><th>Размер</th><th>Gzip</th><th>Сер., мс</th><th>Десер., мс</th><th>P95 сер.</th><th>P95 десер.</th><th>CPU</th><th>Память</th><th>Избыт.</th><th>Индекс</th></tr></thead>
+      <tbody>
+      {% for r in results %}
+      <tr class="{{ 'table-success' if r.rank == 1 }}">
+        <td><span class="badge-rank {{ 'first' if r.rank == 1 }}">{{ r.rank }}</span></td>
+        <td>{{ format_chip(r.format_name) }}</td>
+        <td>{{ r.size_bytes | filesize }}</td>
+        <td>{{ r.gzip_bytes | filesize }}</td>
+        <td>{{ "%.3f"|format(r.serialization_ms) }}</td>
+        <td>{{ "%.3f"|format(r.deserialization_ms) }}</td>
+        <td>{{ "%.3f"|format(r.ser_p95_ms) }}</td>
+        <td>{{ "%.3f"|format(r.deser_p95_ms) }}</td>
+        <td>{{ "%.2f"|format(r.cpu_ms) }} мс</td>
+        <td>{{ "%.0f"|format(r.peak_mem_kb) }} КБ</td>
+        <td>{{ "%.1f"|format(r.structural_overhead * 100) }}%</td>
+        <td><strong>{{ "%.1f"|format(r.index_score) }}</strong></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if snapshot %}
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">Снимок метрик</div>
+    <div class="card-body">
+      <ul class="metric-list">
+        <li><span class="k">Интегральный индекс</span><span class="v">{{ "%.1f"|format(snapshot.integral_index) }}</span></li>
+        <li><span class="k">Лучший формат</span><span class="v">{{ snapshot.best_format | upper }}</span></li>
+        <li><span class="k">Избыточность объёма</span><span class="v">×{{ "%.2f"|format(snapshot.verbosity_ratio) }}</span></li>
+        <li><span class="k">Сжимаемость</span><span class="v">{{ "%.1f"|format(snapshot.compressibility * 100) }}%</span></li>
+        <li><span class="k">Тёмные поля</span><span class="v">{{ "%.1f"|format(snapshot.dark_data_share * 100) }}%</span></li>
+        <li><span class="k">Дефектные сообщения</span><span class="v">{{ "%.1f"|format(snapshot.quality_share * 100) }}%</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header">Экономика хранения</div>
+    <div class="card-body">
+      <ul class="metric-list">
+        <li><span class="k">Объём, ГБ·мес</span><span class="v">{{ "%.2f"|format(snapshot.storage_gb_month) }}</span></li>
+        <li><span class="k">Стоимость, ₽/год</span><span class="v">{{ "%.0f"|format(snapshot.cost_rub_year) }}</span></li>
+        <li><span class="k">Энергопотребление, кВт·ч/год</span><span class="v">{{ "%.1f"|format(snapshot.energy_kwh_year) }}</span></li>
+      </ul>
+      <div class="form-text mt-2">Удельные показатели задаются администратором в разделе «Настройки».</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

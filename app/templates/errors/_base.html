@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Ошибка{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="bg-light">
+<div class="container" style="max-width:680px; padding-top:10vh">
+  <div class="card">
+    <div class="card-body p-5 text-center">
+      <div class="eyebrow">{% block code %}Ошибка{% endblock %}</div>
+      <h1 class="mt-2">{% block heading %}Что-то пошло не так{% endblock %}</h1>
+      <p class="text-secondary">{% block message %}{% endblock %}</p>
+      <div class="d-flex justify-content-center gap-2 mt-4">
+        <a class="btn btn-primary" href="{{ url_for('main.dashboard') }}">На дашборд</a>
+        <a class="btn btn-outline-secondary" href="{{ url_for('auth.login') }}">Войти</a>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

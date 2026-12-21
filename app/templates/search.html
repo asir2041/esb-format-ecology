@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_badge, format_chip %}
+{% block title %}Поиск{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Поиск</div>
+    <h1>Результаты поиска</h1>
+    <p class="subtitle">Поиск по наименованию, бизнес-процессу, категории, формату и контрольной сумме.</p>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body py-3">
+    <form class="d-flex gap-2" method="get" action="{{ url_for('main.search') }}">
+      <input class="form-control" name="q" value="{{ q }}" placeholder="Введите запрос…" autofocus>
+      <button class="btn btn-primary" type="submit">Найти</button>
+    </form>
+  </div>
+</div>
+
+{% if q %}
+<div class="card">
+  <div class="card-header">Найдено: {{ results|length }}</div>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Набор</th><th>Процесс</th><th>Формат</th><th>Объём</th><th>Изменён</th><th>Статус</th></tr></thead>
+      <tbody>
+      {% for d in results %}
+        <tr>
+          <td><a class="link-accent" href="{{ url_for('datasets.detail', dataset_id=d.id) }}">{{ d.name }}</a></td>
+          <td>{{ d.business_process }}</td>
+          <td>{{ format_chip(d.source_format) }}</td>
+          <td>{{ d.size_bytes | filesize }}</td>
+          <td>{{ d.modified_at | dt("%d.%m.%Y") }}</td>
+          <td>{{ status_badge(d.status) }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6"><div class="empty-state">По запросу «{{ q }}» ничего не найдено.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

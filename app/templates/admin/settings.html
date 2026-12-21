@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Настройки{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Администрирование</div>
+    <h1>Удельные показатели стоимости и энергопотребления</h1>
+    <p class="subtitle">Значения используются для расчёта стоимости хранения и углеродного следа в карточках наборов и отчётах. Источники значений обоснованы в пояснительной записке.</p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">Параметры расчёта</div>
+    <div class="card-body">
+      <form method="post">
+        {{ csrf() }}
+        <div class="mb-3">
+          <label class="form-label">Стоимость хранения, ₽ за ГБ·мес</label>
+          <input class="form-control" type="number" step="0.01" min="0" name="storage_cost_rub_per_gb_month" value="{{ values.storage_cost_rub_per_gb_month }}">
+          <div class="form-text">Базовое значение: 2,40 ₽/ГБ·мес (облачный диск, РФ, 2026 г.).</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Энергопотребление, кВт·ч на ГБ·год</label>
+          <input class="form-control" type="number" step="0.01" min="0" name="energy_kwh_per_gb_year" value="{{ values.energy_kwh_per_gb_year }}">
+          <div class="form-text">Базовое значение: 0,18 кВт·ч/ГБ·год с учётом PUE ≈ 1,5.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Расчётный поток, сообщений в месяц</label>
+          <input class="form-control" type="number" step="1000" min="0" name="messages_per_month" value="{{ values.messages_per_month }}">
+        </div>
+        <div class="mb-4">
+          <label class="form-label">Порог «тёмных данных», дней</label>
+          <input class="form-control" type="number" step="1" min="1" name="dark_data_days" value="{{ values.dark_data_days }}">
+        </div>
+        <button class="btn btn-primary" type="submit">Сохранить настройки</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Методика расчёта</div>
+    <div class="card-body small">
+      <p>Объём хранения на поток сообщений:</p>
+      <pre class="bg-light p-2 rounded">V = size × N / 10⁹   (ГБ·мес)</pre>
+      <p>Стоимость за год:</p>
+      <pre class="bg-light p-2 rounded">C = V × 12 × rate   (₽/год)</pre>
+      <p>Энергопотребление за год:</p>
+      <pre class="bg-light p-2 rounded">E = V × energy_rate   (кВт·ч/год)</pre>
+      <p class="text-secondary mb-0">Показатели пересчитываются при каждом прогоне сравнительной оценки; уже сохранённые снимки метрик не изменяются, что обеспечивает сопоставимость истории.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

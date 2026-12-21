@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Профиль{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Учётная запись</div>
+    <h1>Профиль пользователя</h1>
+    <p class="subtitle">Данные учётной записи, роль и смена пароля.</p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">Учётные данные</div>
+    <div class="card-body">
+      <ul class="metric-list">
+        <li><span class="k">Имя пользователя</span><span class="v">{{ g.user.username }}</span></li>
+        <li><span class="k">ФИО</span><span class="v">{{ g.user.full_name or "—" }}</span></li>
+        <li><span class="k">Электронная почта</span><span class="v">{{ g.user.email or "—" }}</span></li>
+        <li><span class="k">Роль</span><span class="v">{{ g.user.role_title }}</span></li>
+        <li><span class="k">Последний вход</span><span class="v">{{ g.user.last_login | dt }}</span></li>
+        <li><span class="k">Создан</span><span class="v">{{ g.user.created_at | dt }}</span></li>
+      </ul>
+      <div class="alert alert-light border mt-3 mb-0 small">
+        <strong>Права роли:</strong> {{ role_descriptions[g.user.role] }}
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Смена пароля</div>
+    <div class="card-body">
+      <form method="post" action="{{ url_for('auth.profile') }}">
+        {{ csrf() }}
+        <div class="mb-3">
+          <label class="form-label">Текущий пароль</label>
+          <input class="form-control" type="password" name="current_password" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Новый пароль</label>
+          <input class="form-control" type="password" name="new_password" minlength="8" required>
+          <div class="form-text">Не менее 8 символов.</div>
+        </div>
+        <div class="mb-4">
+          <label class="form-label">Повтор нового пароля</label>
+          <input class="form-control" type="password" name="confirm_password" minlength="8" required>
+        </div>
+        <button class="btn btn-primary" type="submit">Изменить пароль</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

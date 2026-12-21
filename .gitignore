@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+instance/*.db
+instance/restore/
+data/backups/*.zip
+data/deleted/
+docs/*.pdf
+docs/*.docx
+.pytest_cache/
+.DS_Store
+Thumbs.db
+data/nosql/
+data/uploads/
+instance/*.json

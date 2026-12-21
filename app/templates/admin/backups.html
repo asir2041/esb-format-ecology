@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf, status_badge %}
+{% block title %}Резервные копии{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Отказоустойчивость</div>
+    <h1>Резервное копирование и восстановление</h1>
+    <p class="subtitle">Полные и инкрементальные копии БД, источников и документного хранилища. Целостность проверяется по SHA-256, восстановление — по PRAGMA integrity_check.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <form method="post" action="{{ url_for('admin.create_backup') }}">{{ csrf() }}<input type="hidden" name="kind" value="full"><button class="btn btn-primary" type="submit">Полная копия</button></form>
+    <form method="post" action="{{ url_for('admin.create_backup') }}">{{ csrf() }}<input type="hidden" name="kind" value="incremental"><button class="btn btn-outline-primary" type="submit">Инкрементальная</button></form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>#</th><th>Файл</th><th>Тип</th><th>Файлов</th><th>Размер</th><th>SHA-256 архива</th><th>Создана</th><th>Статус</th><th>Действия</th></tr></thead>
+      <tbody>
+      {% for b in backups %}
+        <tr>
+          <td>{{ b.id }}</td>
+          <td><code class="small">{{ b.filename }}</code></td>
+          <td>{{ 'Полная' if b.kind == 'full' else 'Инкрементальная' }}</td>
+          <td>{{ b.files_count }}</td>
+          <td>{{ b.size_bytes | filesize }}</td>
+          <td><code class="small" title="{{ b.checksum }}">{{ b.checksum[:12] }}…</code></td>
+          <td class="small">{{ b.created_at | dt }}</td>
+          <td>{{ status_badge(b.status) }}{% if b.verified %} <span class="text-success" title="Проверена">✓</span>{% endif %}</td>
+          <td>
+            <div class="d-flex gap-1">
+              <form method="post" action="{{ url_for('admin.verify_backup', backup_id=b.id) }}">{{ csrf() }}<button class="btn btn-sm btn-outline-primary" type="submit">Проверить</button></form>
+              <form method="post" action="{{ url_for('admin.restore_backup', backup_id=b.id) }}" onsubmit="return confirm('Развернуть копию в staging-каталог и проверить БД?')">{{ csrf() }}<button class="btn btn-sm btn-outline-secondary" type="submit">Восстановить</button></form>
+            </div>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="9"><div class="empty-state"><div class="big">⛁</div>Копий ещё нет. Создайте полную копию.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="alert alert-light border mt-3 small">
+  <strong>Как проверяется восстановление.</strong> Архив разворачивается в отдельный каталог <code>instance/restore/…</code>, затем для файла БД выполняется <code>PRAGMA integrity_check</code>. Живые данные при этом не перезаписываются — результат проверки фиксируется в журнале и в статусе копии.
+  {% if backups and backups[0].verification_note %}
+  <div class="mt-2">Последняя операция: {{ backups[0].verification_note }}</div>
+  {% endif %}
+</div>
+{% endblock %}

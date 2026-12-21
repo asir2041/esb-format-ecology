@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf, status_badge %}
+{% block title %}Заявки{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Согласование</div>
+    <h1>Заявки на архивирование и удаление</h1>
+    <p class="subtitle">Деструктивные операции выполняются только после подтверждения уполномоченным пользователем и фиксируются в журнале аудита.</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>#</th><th>Набор</th><th>Действие</th><th>Инициатор</th><th>Обоснование</th><th>Создана</th><th>Статус</th><th>Решение</th></tr></thead>
+      <tbody>
+      {% for r in requests %}
+        <tr>
+          <td>{{ r.id }}</td>
+          <td><a class="link-accent" href="{{ url_for('datasets.detail', dataset_id=r.dataset_id) }}">{{ r.dataset.name if r.dataset else "#" ~ r.dataset_id }}</a></td>
+          <td>{{ 'Архивирование' if r.action == 'archive' else 'Удаление' }}</td>
+          <td>{{ r.requester.username if r.requester else "—" }}</td>
+          <td class="text-secondary small">{{ r.reason or "—" }}</td>
+          <td class="small">{{ r.created_at | dt }}</td>
+          <td>{{ status_badge(r.status) }}</td>
+          <td>
+            {% if r.status == 'pending' %}
+            <div class="d-flex gap-1">
+              <form method="post" action="{{ url_for('admin.decide_request', req_id=r.id, action='approve') }}">{{ csrf() }}<button class="btn btn-sm btn-success" type="submit">Подтвердить</button></form>
+              <form method="post" action="{{ url_for('admin.decide_request', req_id=r.id, action='reject') }}">{{ csrf() }}<button class="btn btn-sm btn-outline-secondary" type="submit">Отклонить</button></form>
+            </div>
+            {% else %}
+              <span class="text-secondary small">{{ r.approver.username if r.approver else "—" }}, {{ r.decided_at | dt("%d.%m.%Y") }}</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8"><div class="empty-state"><div class="big">✓</div>Заявок нет.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

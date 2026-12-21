@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Об авторе{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">О проекте</div>
+    <h1>Об авторе</h1>
+    <p class="subtitle">Сведения о разработчике и проекте в соответствии с требованиями к курсовой работе.</p>
+  </div>
+</div>
+
+<div class="grid-side">
+  <div class="card">
+    <div class="card-header">Разработчик</div>
+    <div class="card-body">
+      <ul class="metric-list">
+        <li><span class="k">ФИО</span><span class="v">{{ author.name }}</span></li>
+        <li><span class="k">Группа / учебное заведение</span><span class="v">{{ author.group }}</span></li>
+        <li><span class="k">Контактные данные</span><span class="v">{{ author.email }}</span></li>
+        <li><span class="k">Репозиторий</span><span class="v"><a class="link-accent" href="{{ author.github }}" rel="noopener">{{ author.github }}</a></span></li>
+        <li><span class="k">Начало работ</span><span class="v">{{ author.start }}</span></li>
+        <li><span class="k">Завершение работ</span><span class="v">{{ author.end }}</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Тема и дисциплина</div>
+    <div class="card-body">
+      <p class="mb-2"><strong>Тема:</strong> Система сравнительной оценки форматов обмена данными интеграционной шины предприятия.</p>
+      <p class="mb-2"><strong>Дисциплина:</strong> «Экология данных».</p>
+      <p class="mb-0 text-secondary small">Теоретическая основа — монография В. Г. Абашина «Экология данных» (Москва: Мир науки, 2025).</p>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-4">
+  <div class="card-header">Опыт работы с технологиями проекта</div>
+  <div class="card-body">
+    <div class="grid-2">
+      <ul class="metric-list">
+        <li><span class="k">Python 3.11, Flask</span><span class="v">уверенное владение</span></li>
+        <li><span class="k">SQLAlchemy, SQLite</span><span class="v">проектирование схем, ORM</span></li>
+        <li><span class="k">TinyDB (NoSQL)</span><span class="v">документное хранилище</span></li>
+        <li><span class="k">Jinja2, Bootstrap 5, Chart.js</span><span class="v">интерфейсы и визуализация</span></li>
+      </ul>
+      <ul class="metric-list">
+        <li><span class="k">JSON, XML, YAML, CSV</span><span class="v">сериализация данных</span></li>
+        <li><span class="k">MessagePack</span><span class="v">бинарный обмен</span></li>
+        <li><span class="k">Git, GitHub</span><span class="v">версионирование</span></li>
+        <li><span class="k">ГОСТ, python-docx</span><span class="v">оформление отчётности</span></li>
+      </ul>
+    </div>
+    <div class="alert alert-light border small mt-3 mb-0">
+      Проект разработан в рамках курсовой работы по дисциплине «Экология данных». Все измерения выполнены на сгенерированном наборе сообщений интеграционной шины; методика и результаты описаны в пояснительной записке.
+    </div>
+  </div>
+</div>
+{% endblock %}

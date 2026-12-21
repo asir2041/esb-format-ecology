@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}{{ 'Редактирование' if dataset else 'Новый источник' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Инвентаризация</div>
+    <h1>{{ 'Редактирование набора' if dataset else 'Подключение источника данных' }}</h1>
+    <p class="subtitle">Система собирает метаданные: наименование, тип, объём, владельца, даты создания, изменения и последнего обращения, контрольную сумму SHA-256.</p>
+  </div>
+  <a class="btn btn-outline-secondary" href="{{ url_for('datasets.index') }}">← К каталогу</a>
+</div>
+
+<form method="post" class="grid-side">
+  {{ csrf() }}
+  <div class="card">
+    <div class="card-header">Параметры источника</div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-7">
+          <label class="form-label">Наименование набора *</label>
+          <input class="form-control" name="name" required minlength="3" value="{{ dataset.name if dataset else '' }}" placeholder="Например, Заказы интернет-магазина (JSON)">
+        </div>
+        <div class="col-md-5">
+          <label class="form-label">Бизнес-процесс</label>
+          <select class="form-select" name="business_process">
+            {% for value, label in processes %}
+            <option value="{{ value }}" {{ 'selected' if dataset and dataset.business_process == value }}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-md-7">
+          <label class="form-label">Каталог-источник *</label>
+          {% if dataset %}
+          <input class="form-control" value="{{ dataset.source_path }}" disabled>
+          <div class="form-text">Путь источника не изменяется; для нового каталога создайте отдельный набор.</div>
+          {% else %}
+          <input class="form-control" name="folder" list="sources" required placeholder="data/source/orders_json">
+          <datalist id="sources">
+            {% for s in sources %}<option value="{{ s }}">{% endfor %}
+          </datalist>
+          <div class="form-text">Каталог должен находиться внутри <code>data/source</code>. Доступные каталоги перечислены в подсказке.</div>
+          {% endif %}
+        </div>
+        <div class="col-md-5">
+          <label class="form-label">Формат источника</label>
+          <select class="form-select" name="source_format" {{ 'disabled' if dataset }}>
+            {% for f in formats %}
+            <option value="{{ f }}" {{ 'selected' if dataset and dataset.source_format == f }}>{{ format_specs[f].title }}</option>
+            {% endfor %}
+          </select>
+          {% if dataset %}<input type="hidden" name="source_format" value="{{ dataset.source_format }}">{% endif %}
+        </div>
+
+        <div class="col-md-7">
+          <label class="form-label">Категория данных</label>
+          <select class="form-select" name="category">
+            {% for c in categories %}<option value="{{ c }}" {{ 'selected' if dataset and dataset.category == c }}>{{ c }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-5">
+          <label class="form-label">Срок хранения, дней</label>
+          <input class="form-control" type="number" min="1" max="3650" name="retention_days" value="{{ retention }}">
+        </div>
+
+        {% if g.user.role in ('admin', 'steward') %}
+        <div class="col-md-7">
+          <label class="form-label">Владелец данных</label>
+          <select class="form-select" name="owner_id">
+            {% for u in owners %}
+            <option value="{{ u.id }}" {{ 'selected' if dataset and dataset.owner_id == u.id }}>{{ u.full_name or u.username }} ({{ u.role_title }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+
+        <div class="col-12">
+          <label class="form-label">Описание</label>
+          <textarea class="form-control" name="description" rows="4" placeholder="Назначение набора, система-источник, потребители сообщений…">{{ dataset.description if dataset else '' }}</textarea>
+          <div class="form-text">Описание хранится в зашифрованном виде (Fernet).</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-footer bg-white d-flex gap-2 py-3">
+      <button class="btn btn-primary" type="submit">{{ 'Сохранить изменения' if dataset else 'Добавить и проинвентаризировать' }}</button>
+      <a class="btn btn-outline-secondary" href="{{ url_for('datasets.detail', dataset_id=dataset.id) if dataset else url_for('datasets.index') }}">Отмена</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Как это работает</div>
+    <div class="card-body">
+      <ol class="small text-secondary ps-3 mb-3">
+        <li class="mb-2">Система рекурсивно читает каталог и проверяет, что все файлы разбираются выбранным форматом.</li>
+        <li class="mb-2">Для каждого файла вычисляется SHA-256; итоговая сумма строится по именам и хешам файлов.</li>
+        <li class="mb-2">Определяются объём, число сообщений, даты изменения и последнего обращения.</li>
+        <li>Метаданные сохраняются в SQLite и становятся основой для оценки форматов.</li>
+      </ol>
+      <div class="alert alert-light border small mb-0">
+        Для сравнительной оценки один и тот же набор сообщений будет закодирован в JSON, XML, YAML, CSV и MessagePack. Поэтому исходный формат может быть любым — он приводится к канонической модели.
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}

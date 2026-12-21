@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_badge, format_chip, pagination %}
+{% block title %}Наборы данных{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Каталог</div>
+    <h1>Наборы данных интеграционной шины</h1>
+    <p class="subtitle">Объекты учёта: каталоги сообщений одного бизнес-процесса. Для каждого набора собраны метаданные, контрольная сумма SHA-256 и результаты сравнительной оценки форматов.</p>
+  </div>
+  {% if g.user.role in ('owner', 'steward', 'admin') %}
+  <a class="btn btn-primary" href="{{ url_for('datasets.create') }}">+ Добавить источник</a>
+  {% endif %}
+</div>
+
+<div class="card mb-3">
+  <div class="card-body py-3">
+    <form class="row g-2 align-items-end" method="get">
+      <div class="col-md-4">
+        <label class="form-label">Поиск</label>
+        <input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Имя, процесс, категория, SHA-256…">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Статус</label>
+        <select class="form-select form-select-sm" name="status">
+          {% for value, label in [('active','Активные'),('archived','Архив'),('deleted','Удалённые'),('all','Все')] %}
+          <option value="{{ value }}" {{ 'selected' if status == value }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Категория</label>
+        <select class="form-select form-select-sm" name="category">
+          <option value="">Все</option>
+          {% for c in categories %}<option value="{{ c }}" {{ 'selected' if category == c }}>{{ c }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Сортировка</label>
+        <select class="form-select form-select-sm" name="sort">
+          {% for value, label in [('modified','По изменению'),('name','По алфавиту'),('size','По объёму'),('records','По числу сообщений'),('accessed','По обращению')] %}
+          <option value="{{ value }}" {{ 'selected' if sort == value }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button class="btn btn-sm btn-primary w-100" type="submit">Применить</button>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('datasets.index') }}">Сброс</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span>Найдено: {{ total }}</span>
+    <span class="text-secondary small">Страница {{ page }} из {{ pages }}</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Наименование</th><th>Процесс</th><th>Формат</th><th>Сообщений</th>
+          <th>Объём</th><th>Владелец</th><th>Изменён</th><th>Статус</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for d in datasets %}
+        <tr>
+          <td>
+            <a class="link-accent fw-semibold" href="{{ url_for('datasets.detail', dataset_id=d.id) }}">{{ d.name }}</a>
+            <div class="text-secondary" style="font-size:.75rem">{{ d.category }}</div>
+          </td>
+          <td>{{ d.business_process }}</td>
+          <td>{{ format_chip(d.source_format) }}</td>
+          <td>{{ d.records_count | num }}</td>
+          <td>{{ d.size_bytes | filesize }}</td>
+          <td>{{ d.owner.username if d.owner else "—" }}</td>
+          <td>{{ d.modified_at | dt("%d.%m.%Y") }}</td>
+          <td>{{ status_badge(d.status) }}</td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('datasets.detail', dataset_id=d.id) }}">Открыть</a>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="9"><div class="empty-state"><div class="big">▤</div>Ничего не найдено. Измените условия поиска или добавьте источник.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{ pagination(page, pages, 'datasets.index', {'q': q, 'status': status, 'category': category, 'sort': sort, 'order': order}) }}
+{% endblock %}

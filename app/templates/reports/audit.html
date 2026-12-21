@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "macros.html" import pagination %}
+{% block title %}Журнал аудита{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Аудит</div>
+    <h1>Журнал действий</h1>
+    <p class="subtitle">Все операции изменения данных фиксируются с указанием пользователя, времени, характера изменения и IP-адреса. Аудитор не имеет права изменять данные.</p>
+  </div>
+  <a class="btn btn-outline-secondary" href="{{ url_for('reports.audit_csv') }}">Выгрузить CSV</a>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body py-3">
+    <form class="row g-2 align-items-end" method="get">
+      <div class="col-md-3">
+        <label class="form-label">Действие</label>
+        <select class="form-select form-select-sm" name="action">
+          <option value="">Все</option>
+          {% for a in actions %}<option value="{{ a }}" {{ 'selected' if action == a }}>{{ a }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Пользователь</label>
+        <input class="form-control form-control-sm" name="username" value="{{ username }}">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Период, дней</label>
+        <input class="form-control form-control-sm" type="number" name="days" value="{{ days }}" min="0">
+      </div>
+      <div class="col-md-2"><button class="btn btn-sm btn-primary w-100" type="submit">Фильтровать</button></div>
+      <div class="col-md-2 text-secondary small">Найдено: {{ total }}</div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Время</th><th>Пользователь</th><th>Действие</th><th>Объект</th><th>Детали</th><th>IP</th></tr></thead>
+      <tbody>
+      {% for l in logs %}
+        <tr>
+          <td class="small text-nowrap">{{ l.created_at | dt }}</td>
+          <td>{{ l.username }}</td>
+          <td><code class="small">{{ l.action }}</code></td>
+          <td class="small">{{ l.entity }}{% if l.entity_id %} #{{ l.entity_id }}{% endif %}</td>
+          <td class="small text-secondary">{{ l.details }}</td>
+          <td class="small text-secondary">{{ l.ip }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6"><div class="empty-state">Записей нет.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{ pagination(page, pages, 'reports.audit', {'action': action, 'username': username, 'days': days}) }}
+{% endblock %}
