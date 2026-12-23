@@ -52,7 +52,7 @@ class Config:
     DARK_DATA_DAYS = 180
 
     # --- сведения об авторе (заполняются в .env или напрямую) ---
-    AUTHOR_NAME = os.environ.get("AUTHOR_NAME", "Асир Фойсал Фахим М. Д.")
+    AUTHOR_NAME = os.environ.get("AUTHOR_NAME", "Асир Фойсал Фахим МД.")
     AUTHOR_GROUP = os.environ.get("AUTHOR_GROUP", "ИД23-3")
     AUTHOR_EMAIL = os.environ.get("AUTHOR_EMAIL", "student@example.ru")
     AUTHOR_GITHUB = os.environ.get("AUTHOR_GITHUB", "https://github.com/asir2041/esb-format-ecology")
